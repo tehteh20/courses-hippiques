@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Conception — Gestion de courses hippiques</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #111; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; text-align: center; page-break-after: always; }
+  .cover .ecole { font-size: 12pt; letter-spacing: 1px; color: #444; }
+  .cover h1 { font-size: 26pt; margin: 18mm 0 4mm; border: none; }
+  .cover .sous { font-size: 14pt; color: #333; }
+  .cover .meta { margin-top: 30mm; font-size: 11pt; color: #444; line-height: 1.8; }
+  h1 { font-size: 18pt; }
+  h2 { font-size: 14pt; border-bottom: 1.5px solid #222; padding-bottom: 2px; margin-top: 22px; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 6px; page-break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.5pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+  pre.mld { background: #f6f6f6; border: 1px solid #ccc; padding: 8px; white-space: pre-wrap; }
+  .diagram { text-align: center; margin: 10px 0 14px; page-break-inside: avoid; }
+  .diagram svg { max-width: 100% !important; max-height: 205mm; width: auto !important; height: auto; }
+  .legende { text-align: center; font-size: 9pt; color: #444; margin-top: -6px; margin-bottom: 12px; }
+  .saut { page-break-before: always; }
+  ul, ol { margin: 4px 0 8px; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="ecole">EMSI Marrakech — 3IIR — Année universitaire 2026/2027</div>
+  <h1>Conception et réalisation d'une application de gestion de courses hippiques</h1>
+  <div class="sous">Dossier de conception</div>
+  <div class="meta">
+    Modules : Conception · Outils de développement 1 (PHP / Laravel) · Développement Numérique (JavaScript / React)<br>
+    Version du 5 décembre 2026
+  </div>
+</div>
+
+<h2>1. Le projet en clair</h2>
+<p>L'application gère tout le cycle d'une course hippique, du programme publié jusqu'aux résultats et aux gains. Elle sert quatre publics : l'organisateur, les propriétaires de chevaux, les jockeys et le public.</p>
+<p>Une course hippique, c'est des chevaux montés (ou attelés) par des jockeys qui courent une distance fixée sur un hippodrome. L'ordre d'arrivée donne le classement, et le classement décide comment l'allocation (la somme mise en jeu) est partagée entre les propriétaires des premiers chevaux.</p>
+<table>
+  <tr><th style="width:22%">Terme</th><th>Sens dans le projet</th></tr>
+  <tr><td>Hippodrome</td><td>Le lieu des courses, avec une piste en gazon ou en sable</td></tr>
+  <tr><td>Réunion</td><td>Une journée de courses dans un hippodrome, numérotée R1, R2…</td></tr>
+  <tr><td>Course</td><td>Une épreuve d'une réunion (C1, C2…) : discipline, distance, conditions d'âge, nombre de places, allocation</td></tr>
+  <tr><td>Discipline</td><td>Plat, trot attelé, trot monté, obstacle</td></tr>
+  <tr><td>Engagement</td><td>La demande d'un propriétaire pour inscrire son cheval à une course</td></tr>
+  <tr><td>Partant</td><td>Un cheval engagé et accepté, avec un numéro (dossard) et un jockey</td></tr>
+  <tr><td>Non-partant</td><td>Un cheval engagé puis retiré avant le départ</td></tr>
+  <tr><td>Arrivée</td><td>L'ordre dans lequel les chevaux franchissent la ligne</td></tr>
+  <tr><td>Allocation</td><td>L'argent de la course, partagé entre les cinq premiers</td></tr>
+</table>
+<p>L'application couvre cinq blocs :</p>
+<ol>
+  <li><strong>Le référentiel</strong> : hippodromes, chevaux, propriétaires, entraîneurs, jockeys.</li>
+  <li><strong>Le programme</strong> : réunions et courses (date, heure, discipline, distance, conditions, allocation).</li>
+  <li><strong>Les engagements</strong> : le propriétaire inscrit son cheval, l'administrateur valide et attribue le numéro et le jockey.</li>
+  <li><strong>Les résultats</strong> : saisie de l'arrivée, puis calcul automatique du classement et des gains.</li>
+  <li><strong>La consultation</strong> : programme, résultats, fiche d'un cheval avec son historique, classements des chevaux et des jockeys.</li>
+</ol>
+<p>Le fil d'une course : programmée → engagements → liste des partants → course courue → résultats saisis → gains versés.</p>
+
+<h2>2. Périmètre</h2>
+<p>La version 1 couvre les cinq blocs ci-dessus plus l'authentification à trois rôles. Tout le reste est hors périmètre.</p>
+<table>
+  <tr><th>Inclus</th><th>Hors périmètre (v1)</th></tr>
+  <tr><td>Référentiel, programme, engagements, résultats, consultation</td><td>Paris avec argent réel, paiement en ligne</td></tr>
+  <tr><td>Calcul automatique du classement et des gains</td><td>Chronométrage automatique, vidéo en direct</td></tr>
+  <tr><td>Comptes : administrateur, propriétaire, jockey</td><td>Suivi vétérinaire, ventes de chevaux</td></tr>
+  <tr><td>Statistiques simples (victoires, gains cumulés)</td><td>Application mobile native</td></tr>
+</table>
+<p>Amélioration possible si le temps le permet : des pronostics sans argent, où un visiteur connecté choisit son trio avant la course et gagne des points.</p>
+
+<h2>3. Acteurs et rôles</h2>
+<p>Quatre acteurs utilisent le système. Les trois acteurs connectés héritent de tout ce que peut faire le visiteur (généralisation).</p>
+<table>
+  <tr><th style="width:16%">Acteur</th><th style="width:24%">Qui c'est</th><th>Ce qu'il peut faire</th></tr>
+  <tr><td>Visiteur</td><td>Toute personne non connectée</td><td>Consulter le programme, les résultats, la fiche d'un cheval, les classements ; créer un compte</td></tr>
+  <tr><td>Propriétaire</td><td>Possède un ou plusieurs chevaux</td><td>En plus : gérer ses chevaux, engager un cheval dans une course, déclarer un non-partant, consulter ses gains</td></tr>
+  <tr><td>Jockey</td><td>Compte relié à sa fiche jockey</td><td>En plus : consulter ses montes (les courses où il monte) et ses statistiques</td></tr>
+  <tr><td>Administrateur</td><td>Représente la société organisatrice</td><td>Gérer le référentiel, les réunions et les courses ; valider les engagements ; attribuer numéros et jockeys ; saisir les résultats ; gérer les comptes</td></tr>
+</table>
+<p>L'entraîneur est enregistré comme donnée (chaque cheval a un entraîneur) mais n'a pas de compte en v1.</p>
+
+<h2 class="saut">4. Diagramme de cas d'utilisation</h2>
+<p>Dix-huit cas d'utilisation. Les trois acteurs connectés héritent de l'<em>Utilisateur connecté</em>, qui hérite lui-même du <em>Visiteur</em>.</p>
+<div class="diagram"><pre class="mermaid">
+flowchart LR
+    V(("Visiteur"))
+    U(("Utilisateur<br>connecté"))
+    P(("Propriétaire"))
+    J(("Jockey"))
+    A(("Administrateur"))
+    U -->|hérite de| V
+    P -->|hérite de| U
+    J -->|hérite de| U
+    A -->|hérite de| U
+    subgraph SYS["Système de gestion de courses hippiques"]
+        UC1(["Consulter le programme"])
+        UC2(["Consulter les résultats"])
+        UC3(["Consulter la fiche d'un cheval"])
+        UC4(["Consulter les classements"])
+        UC5(["Créer un compte"])
+        UC6(["S'authentifier"])
+        UC7(["Gérer ses chevaux"])
+        UC8(["Engager un cheval"])
+        UC9(["Déclarer un non-partant"])
+        UC10(["Consulter ses gains"])
+        UC11(["Consulter ses montes"])
+        UC12(["Gérer le référentiel"])
+        UC13(["Gérer réunions et courses"])
+        UC14(["Valider les engagements"])
+        UC15(["Saisir les résultats"])
+        UC16(["Gérer les comptes"])
+        UC17(["Vérifier les conditions de la course"])
+        UC18(["Calculer les gains"])
+    end
+    V --- UC1
+    V --- UC2
+    V --- UC4
+    V --- UC5
+    U --- UC6
+    P --- UC7
+    P --- UC8
+    P --- UC9
+    P --- UC10
+    J --- UC11
+    A --- UC12
+    A --- UC13
+    A --- UC14
+    A --- UC15
+    A --- UC16
+    UC3 -.->|"«extend»"| UC2
+    UC8 -.->|"«include»"| UC17
+    UC14 -.->|"«include»"| UC17
+    UC15 -.->|"«include»"| UC18
+</pre></div>
+<div class="legende">Figure 1 — Diagramme de cas d'utilisation</div>
+<table>
+  <tr><th style="width:45%">Relation</th><th>Pourquoi</th></tr>
+  <tr><td>Consulter la fiche d'un cheval «extend» Consulter les résultats</td><td>Optionnelle : seulement si le visiteur clique sur un cheval du tableau d'arrivée</td></tr>
+  <tr><td>Engager un cheval «include» Vérifier les conditions</td><td>Obligatoire à chaque engagement : statut, date limite, âge, cheval libre dans la réunion (RG4, RG5, RG7)</td></tr>
+  <tr><td>Valider les engagements «include» Vérifier les conditions</td><td>L'administrateur revérifie, plus les places restantes (RG6)</td></tr>
+  <tr><td>Saisir les résultats «include» Calculer les gains</td><td>Chaque saisie de l'arrivée déclenche le partage de l'allocation (RG10)</td></tr>
+</table>
+<p>Grouper les cas « Gérer… » (ajouter, modifier, supprimer, lister) en un seul cas est l'usage dans les TD. Les détailler en quatre cas n'ajouterait rien au diagramme.</p>
+
+<h2>5. Règles de gestion</h2>
+<p>Ces règles fixent les multiplicités du diagramme de classes, les contraintes des tables et les validations du code PHP. Chaque règle doit se retrouver dans les trois.</p>
+<table>
+  <tr><th style="width:9%">Réf.</th><th>Règle</th></tr>
+  <tr><td>RG1</td><td>Un hippodrome accueille au plus une réunion par date.</td></tr>
+  <tr><td>RG2</td><td>Une course appartient à une seule réunion ; son numéro (C1, C2…) est unique dans la réunion.</td></tr>
+  <tr><td>RG3</td><td>Un cheval appartient à un seul propriétaire et a au plus un entraîneur.</td></tr>
+  <tr><td>RG4</td><td>On ne peut engager un cheval que si la course est « programmée » et au plus tard la veille de la course.</td></tr>
+  <tr><td>RG5</td><td>L'âge du cheval (année de la course − année de naissance) doit être entre l'âge minimum et l'âge maximum de la course.</td></tr>
+  <tr><td>RG6</td><td>Le nombre de partants ne dépasse jamais le nombre maximum de partants de la course.</td></tr>
+  <tr><td>RG7</td><td>Un cheval ne court qu'une seule course par réunion.</td></tr>
+  <tr><td>RG8</td><td>Dans une course, un jockey monte un seul cheval et chaque numéro (dossard) est unique.</td></tr>
+  <tr><td>RG9</td><td>Les résultats ne sont saisis que pour une course terminée : chaque cheval arrivé reçoit un rang unique de 1 à n ; un non-partant, un non-classé ou un disqualifié n'a pas de rang.</td></tr>
+  <tr><td>RG10</td><td>L'allocation est partagée entre les cinq premiers : 50 %, 20 %, 15 %, 10 %, 5 %. Le gain va au propriétaire du cheval.</td></tr>
+  <tr><td>RG11</td><td>Une course annulée n'a ni résultats ni gains.</td></tr>
+  <tr><td>RG12</td><td>Un propriétaire ne voit et ne modifie que ses propres chevaux et engagements. Seul l'administrateur valide les engagements, attribue numéros et jockeys et saisit les résultats.</td></tr>
+</table>
+<p>Les pourcentages de RG10 sont une convention du projet, à confirmer avec l'encadrant.</p>
+
+<h2 class="saut">6. Diagramme de classes</h2>
+<p>Neuf classes. Le centre du modèle est <strong>Participation</strong>, la classe d'association entre Course et Cheval : un cheval court plusieurs courses, une course réunit plusieurs chevaux, et le lien porte ses propres données (numéro, jockey, statut, rang, temps, gain).</p>
+<div class="diagram"><pre class="mermaid">
+classDiagram
+    class Utilisateur {
+        -int id
+        -string name
+        -string email
+        -string motDePasse
+        -Role role
+        +seConnecter() bool
+    }
+    class Proprietaire {
+        -int id
+        -string nom
+        -string prenom
+        -string telephone
+        -string adresse
+        +gainsTotaux() float
+    }
+    class Jockey {
+        -int id
+        -string nom
+        -string prenom
+        -string numeroLicence
+        -float poids
+        -Date dateNaissance
+        +nombreVictoires() int
+    }
+    class Entraineur {
+        -int id
+        -string nom
+        -string prenom
+        -string telephone
+    }
+    class Hippodrome {
+        -int id
+        -string nom
+        -string ville
+        -TypePiste typePiste
+    }
+    class Reunion {
+        -int id
+        -Date date
+        -int numero
+    }
+    class Course {
+        -int id
+        -int numero
+        -string nom
+        -Time heureDepart
+        -Discipline discipline
+        -int distance
+        -float allocation
+        -int ageMin
+        -int ageMax
+        -int nbMaxPartants
+        -StatutCourse statut
+        +placesRestantes() int
+        +publierResultats() void
+    }
+    class Cheval {
+        -int id
+        -string nom
+        -Date dateNaissance
+        -Sexe sexe
+        -Race race
+        -string robe
+        +age(Date d) int
+    }
+    class Participation {
+        -int id
+        -int numero
+        -float poidsPorte
+        -StatutParticipation statut
+        -int rang
+        -float tempsRealise
+        -float gain
+        +calculerGain() float
+    }
+    Hippodrome "1" -- "0..*" Reunion : accueille
+    Reunion "1" *-- "1..*" Course : comprend
+    Proprietaire "1" -- "0..*" Cheval : possède
+    Entraineur "0..1" -- "0..*" Cheval : entraîne
+    Course "1" -- "0..*" Participation
+    Cheval "1" -- "0..*" Participation
+    Jockey "0..1" -- "0..*" Participation : monte
+    Utilisateur "1" -- "0..1" Proprietaire : compte
+    Utilisateur "1" -- "0..1" Jockey : compte
+</pre></div>
+<div class="legende">Figure 2 — Diagramme de classes</div>
+
+<h3>Les énumérations</h3>
+<table>
+  <tr><th style="width:24%">Énumération</th><th>Valeurs</th></tr>
+  <tr><td>Role</td><td>ADMIN, PROPRIETAIRE, JOCKEY</td></tr>
+  <tr><td>TypePiste</td><td>GAZON, SABLE</td></tr>
+  <tr><td>Discipline</td><td>PLAT, TROT_ATTELE, TROT_MONTE, OBSTACLE</td></tr>
+  <tr><td>Sexe</td><td>MALE, FEMELLE, HONGRE</td></tr>
+  <tr><td>Race</td><td>PUR_SANG_ARABE, PUR_SANG_ANGLAIS, TROTTEUR</td></tr>
+  <tr><td>StatutCourse</td><td>PROGRAMMEE, CLOTUREE, TERMINEE, ANNULEE</td></tr>
+  <tr><td>StatutParticipation</td><td>ENGAGE, REFUSE, PARTANT, NON_PARTANT, ARRIVE, NON_CLASSE, DISQUALIFIE</td></tr>
+</table>
+
+<h3>Choix de conception</h3>
+<ul>
+  <li><strong>Composition Réunion ◆ Course</strong> : une course n'existe pas hors de sa réunion ; supprimer la réunion supprime ses courses.</li>
+  <li><strong>Association plutôt qu'héritage pour les comptes</strong> : un jockey peut exister sans compte (0..1), et l'administrateur n'a pas de fiche. Un héritage Utilisateur → Jockey forcerait un compte pour chaque jockey.</li>
+  <li><strong>Participation, classe d'association</strong> : elle est représentée ici par deux associations 1 — 0..*. Dans l'outil UML, elle se dessine rattachée en pointillé à l'association Course 0..* — 0..* Cheval.</li>
+</ul>
+
+<h2 class="saut">7. Cycle de vie d'une course</h2>
+<p>Une course passe par quatre états. Seul l'administrateur déclenche les transitions, sauf la clôture, qui se fait automatiquement à la date limite des engagements.</p>
+<div class="diagram"><pre class="mermaid">
+stateDiagram-v2
+    [*] --> PROGRAMMEE : création par l'admin
+    PROGRAMMEE --> PROGRAMMEE : engagement [conditions respectées] / statut ENGAGE
+    PROGRAMMEE --> CLOTUREE : veille de la course / liste des partants figée
+    CLOTUREE --> TERMINEE : saisie de l'arrivée / calculer les gains
+    PROGRAMMEE --> ANNULEE : annulation
+    CLOTUREE --> ANNULEE : annulation
+    TERMINEE --> [*]
+    ANNULEE --> [*]
+</pre></div>
+<div class="legende">Figure 3 — Diagramme d'état-transition d'une course</div>
+<p>Le cycle d'une participation suit le même principe : ENGAGE → PARTANT (validée, avec numéro et jockey) ou REFUSE ; PARTANT → NON_PARTANT (retiré avant le départ) ; après la course, PARTANT → ARRIVE, NON_CLASSE ou DISQUALIFIE.</p>
+
+<h2>8. Schéma relationnel</h2>
+<p>Neuf tables en MySQL, dans l'ordre où les migrations doivent être créées (une table n'est créée qu'après les tables qu'elle référence).</p>
+<h3>Modèle logique (clé primaire = <code>id</code>, # = clé étrangère)</h3>
+<pre class="mld">users(id, name, email, password, role)
+hippodromes(id, nom, ville, type_piste)
+entraineurs(id, nom, prenom, telephone)
+proprietaires(id, nom, prenom, telephone, adresse, #user_id)
+jockeys(id, nom, prenom, numero_licence, poids, date_naissance, #user_id)
+chevaux(id, nom, date_naissance, sexe, race, robe, #proprietaire_id, #entraineur_id)
+reunions(id, date, numero, #hippodrome_id)
+courses(id, numero, nom, heure_depart, discipline, distance, allocation, age_min, age_max, nb_max_partants, statut, #reunion_id)
+participations(id, #course_id, #cheval_id, #jockey_id, numero, poids_porte, statut, rang, temps_realise, gain)</pre>
+
+<h3>Détail des colonnes</h3>
+<table>
+  <tr><th style="width:15%">Table</th><th style="width:19%">Colonne</th><th style="width:30%">Type MySQL</th><th>Contrainte</th></tr>
+  <tr><td>users</td><td>id</td><td>BIGINT UNSIGNED</td><td>PK, auto-incrément</td></tr>
+  <tr><td>users</td><td>name</td><td>VARCHAR(100)</td><td>NOT NULL</td></tr>
+  <tr><td>users</td><td>email</td><td>VARCHAR(150)</td><td>NOT NULL, UNIQUE</td></tr>
+  <tr><td>users</td><td>password</td><td>VARCHAR(255)</td><td>NOT NULL, haché</td></tr>
+  <tr><td>users</td><td>role</td><td>ENUM('ADMIN','PROPRIETAIRE','JOCKEY')</td><td>NOT NULL</td></tr>
+  <tr><td>hippodromes</td><td>nom</td><td>VARCHAR(100)</td><td>NOT NULL, UNIQUE</td></tr>
+  <tr><td>hippodromes</td><td>ville</td><td>VARCHAR(100)</td><td>NOT NULL</td></tr>
+  <tr><td>hippodromes</td><td>type_piste</td><td>ENUM('GAZON','SABLE')</td><td>NOT NULL</td></tr>
+  <tr><td>entraineurs</td><td>nom, prenom</td><td>VARCHAR(100)</td><td>NOT NULL</td></tr>
+  <tr><td>entraineurs</td><td>telephone</td><td>VARCHAR(20)</td><td>NULL</td></tr>
+  <tr><td>proprietaires</td><td>nom, prenom</td><td>VARCHAR(100)</td><td>NOT NULL</td></tr>
+  <tr><td>proprietaires</td><td>telephone, adresse</td><td>VARCHAR(20), VARCHAR(255)</td><td>NULL</td></tr>
+  <tr><td>proprietaires</td><td>user_id</td><td>BIGINT UNSIGNED</td><td>FK → users, NOT NULL, UNIQUE</td></tr>
+  <tr><td>jockeys</td><td>nom, prenom</td><td>VARCHAR(100)</td><td>NOT NULL</td></tr>
+  <tr><td>jockeys</td><td>numero_licence</td><td>VARCHAR(30)</td><td>NOT NULL, UNIQUE</td></tr>
+  <tr><td>jockeys</td><td>poids</td><td>DECIMAL(4,1)</td><td>NOT NULL, en kg</td></tr>
+  <tr><td>jockeys</td><td>date_naissance</td><td>DATE</td><td>NOT NULL</td></tr>
+  <tr><td>jockeys</td><td>user_id</td><td>BIGINT UNSIGNED</td><td>FK → users, NULL, UNIQUE</td></tr>
+  <tr><td>chevaux</td><td>nom</td><td>VARCHAR(100)</td><td>NOT NULL, UNIQUE</td></tr>
+  <tr><td>chevaux</td><td>date_naissance</td><td>DATE</td><td>NOT NULL</td></tr>
+  <tr><td>chevaux</td><td>sexe</td><td>ENUM('MALE','FEMELLE','HONGRE')</td><td>NOT NULL</td></tr>
+  <tr><td>chevaux</td><td>race</td><td>ENUM('PUR_SANG_ARABE','PUR_SANG_ANGLAIS','TROTTEUR')</td><td>NOT NULL</td></tr>
+  <tr><td>chevaux</td><td>robe</td><td>VARCHAR(30)</td><td>NULL</td></tr>
+  <tr><td>chevaux</td><td>proprietaire_id</td><td>BIGINT UNSIGNED</td><td>FK → proprietaires, NOT NULL</td></tr>
+  <tr><td>chevaux</td><td>entraineur_id</td><td>BIGINT UNSIGNED</td><td>FK → entraineurs, NULL</td></tr>
+  <tr><td>reunions</td><td>date</td><td>DATE</td><td>NOT NULL</td></tr>
+  <tr><td>reunions</td><td>numero</td><td>TINYINT UNSIGNED</td><td>NOT NULL</td></tr>
+  <tr><td>reunions</td><td>hippodrome_id</td><td>BIGINT UNSIGNED</td><td>FK → hippodromes ; UNIQUE(hippodrome_id, date) — RG1</td></tr>
+  <tr><td>courses</td><td>reunion_id</td><td>BIGINT UNSIGNED</td><td>FK → reunions, ON DELETE CASCADE</td></tr>
+  <tr><td>courses</td><td>numero</td><td>TINYINT UNSIGNED</td><td>UNIQUE(reunion_id, numero) — RG2</td></tr>
+  <tr><td>courses</td><td>nom</td><td>VARCHAR(150)</td><td>NOT NULL</td></tr>
+  <tr><td>courses</td><td>heure_depart</td><td>TIME</td><td>NOT NULL</td></tr>
+  <tr><td>courses</td><td>discipline</td><td>ENUM('PLAT','TROT_ATTELE','TROT_MONTE','OBSTACLE')</td><td>NOT NULL</td></tr>
+  <tr><td>courses</td><td>distance</td><td>SMALLINT UNSIGNED</td><td>NOT NULL, en mètres</td></tr>
+  <tr><td>courses</td><td>allocation</td><td>DECIMAL(10,2)</td><td>NOT NULL, en dirhams</td></tr>
+  <tr><td>courses</td><td>age_min, age_max</td><td>TINYINT UNSIGNED</td><td>NOT NULL — RG5</td></tr>
+  <tr><td>courses</td><td>nb_max_partants</td><td>TINYINT UNSIGNED</td><td>NOT NULL — RG6</td></tr>
+  <tr><td>courses</td><td>statut</td><td>ENUM('PROGRAMMEE','CLOTUREE','TERMINEE','ANNULEE')</td><td>NOT NULL, défaut PROGRAMMEE</td></tr>
+  <tr><td>participations</td><td>course_id</td><td>BIGINT UNSIGNED</td><td>FK → courses, ON DELETE CASCADE</td></tr>
+  <tr><td>participations</td><td>cheval_id</td><td>BIGINT UNSIGNED</td><td>FK → chevaux ; UNIQUE(course_id, cheval_id)</td></tr>
+  <tr><td>participations</td><td>jockey_id</td><td>BIGINT UNSIGNED</td><td>FK → jockeys, NULL ; UNIQUE(course_id, jockey_id) — RG8</td></tr>
+  <tr><td>participations</td><td>numero</td><td>TINYINT UNSIGNED</td><td>NULL ; UNIQUE(course_id, numero) — RG8</td></tr>
+  <tr><td>participations</td><td>poids_porte</td><td>DECIMAL(4,1)</td><td>NULL</td></tr>
+  <tr><td>participations</td><td>statut</td><td>ENUM('ENGAGE','REFUSE','PARTANT','NON_PARTANT','ARRIVE','NON_CLASSE','DISQUALIFIE')</td><td>NOT NULL, défaut ENGAGE</td></tr>
+  <tr><td>participations</td><td>rang</td><td>TINYINT UNSIGNED</td><td>NULL ; UNIQUE(course_id, rang) — RG9</td></tr>
+  <tr><td>participations</td><td>temps_realise</td><td>DECIMAL(6,2)</td><td>NULL, en secondes</td></tr>
+  <tr><td>participations</td><td>gain</td><td>DECIMAL(10,2)</td><td>NOT NULL, défaut 0 — RG10</td></tr>
+</table>
+<p>Toutes les tables ont <code>id</code> (PK) et <code>created_at</code> / <code>updated_at</code>. En MySQL, une contrainte UNIQUE accepte plusieurs NULL : un cheval encore « engagé » sans numéro ni jockey ne bloque donc pas RG8. RG4, RG5, RG6, RG7 et RG10 ne s'expriment pas en contraintes de table : elles se vérifient dans le code (validation Laravel).</p>
+
+<h2>9. Suite du travail</h2>
+<h3>Partie PHP (Laravel)</h3>
+<ul>
+  <li>Le modèle <code>Cheval</code> doit déclarer <code>protected $table = 'chevaux';</code>. Laravel met les noms au pluriel à l'anglaise et chercherait une table <code>chevals</code>.</li>
+  <li><code>participations</code> est une classe d'association avec sa propre vie (statut, rang, gain) : un modèle <code>Participation</code> à part entière, plus <code>Course::chevaux()</code> en <code>belongsToMany(Cheval::class, 'participations')-&gt;withPivot('numero', 'statut', 'rang', 'gain')</code>.</li>
+  <li>Les relations : <code>Hippodrome hasMany Reunion</code>, <code>Reunion hasMany Course</code>, <code>Proprietaire hasMany Cheval</code>, <code>Entraineur hasMany Cheval</code>, <code>Course hasMany Participation</code>, <code>Cheval hasMany Participation</code>, <code>Jockey hasMany Participation</code>, <code>User hasOne Proprietaire</code> / <code>hasOne Jockey</code>.</li>
+  <li>Les colonnes ENUM se valident avec la règle <code>in:</code> (<code>'statut' =&gt; 'in:PROGRAMMEE,CLOTUREE,TERMINEE,ANNULEE'</code>).</li>
+  <li>RG4 à RG7 et RG10 vont dans les contrôleurs ou une classe de service, pas dans la base.</li>
+</ul>
+<h3>Partie conception</h3>
+<ul>
+  <li>Redessiner les trois diagrammes dans un outil UML (StarUML ou Visual Paradigm), avec <code>Participation</code> en vraie classe d'association.</li>
+  <li>Description textuelle de trois cas : Engager un cheval, Valider les engagements, Saisir les résultats.</li>
+  <li>Diagramme de séquence de <em>Engager un cheval</em> et de <em>Saisir les résultats</em>.</li>
+  <li>Diagramme d'activité de <em>Valider les engagements</em> (vérification des conditions, places restantes, refus).</li>
+  <li>Diagramme d'état-transition d'une participation.</li>
+  <li>Demander à l'encadrant s'il attend aussi un MCD Merise ; le schéma relationnel ci-dessus en donne déjà la base.</li>
+</ul>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "loose",
+    flowchart: { htmlLabels: true, useMaxWidth: true }, class: { useMaxWidth: true }, state: { useMaxWidth: true } });
+  await mermaid.run({ querySelector: ".mermaid" });
+  document.title = "PRET";
+</script>
+</body>
+</html>
